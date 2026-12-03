@@ -149,6 +149,7 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.t
 
 function render(){
   document.querySelectorAll(".ed").forEach(el=>el.hidden=!SESSION);
+  renderPending();
   ({accueil:renderAccueil,effectif:renderEffectif,absences:renderAbsences,rapports:renderRapports,unites:renderUnites,journal:renderJournal}[TAB]||renderAccueil)();
   icons();
 }
@@ -175,17 +176,24 @@ function renderAccueil(){
     ["Rapports effectués",`${done}/${Math.max(0,n-disp)}`,`${disp} dispensé${disp>1?"s":""}`,"var(--ok)"],
     ["Médailles Arc Trooper",med,"","var(--gd)"],
     ["Blâmes",bl,"au total","var(--rd)"],
-    ["Unités",DB.units.length,"","#b25cff"]
+    ["Rapports en attente",DB.reports.filter(r=>r.statut==="En attente").length,"à valider par un officier","#b25cff"]
   ];
   $("stats").innerHTML=st.map(s=>`<div class="stat" style="--c:${s[3]}"><div class="k">${s[0]}</div><div class="v">${s[1]}</div><div class="s">${s[2]}</div></div>`).join("");
   $("homeBand").innerHTML=unitBand();
   const abL=DB.absences.filter(a=>absState(a)!=="passee").sort((a,b)=>a.date_debut.localeCompare(b.date_debut)).slice(0,6);
   $("homeAbs").innerHTML=abL.length?abL.map(absItem).join(""):`<div class="empty">Aucune absence en cours</div>`;
-  const rp=DB.reports.slice(0,5);
+  const rp=DB.reports.filter(r=>r.statut==="Validé").slice(0,5);
   $("homeRep").innerHTML=rp.length?rp.map(r=>repItem(r,true)).join(""):`<div class="empty">Aucun rapport pour l'instant</div>`;
 }
 
 /* ---------- effectif ---------- */
+/* Ecusson du regiment : « 327th » devient 327 en grand et TH en petit. */
+function regBadge(u){
+  if(!u)return "";
+  const m=String(u.name).match(/^(\d+)\s*([a-z]*)$/i);
+  const big=m?m[1]:String(u.name).slice(0,4), small=m?m[2].toUpperCase():"";
+  return `<span class="reg" style="--c:${color(u.color)}" title="${esc(u.name)}"><span><b>${esc(big)}</b>${small?`<small>${esc(small)}</small>`:""}</span></span>`;
+}
 function rapTag(v){
   if(v==="Effectué")return `<span class="state s-ok">Effectué</span>`;
   if(v==="Dispensé")return `<span class="state s-dm">Dispensé</span>`;
@@ -209,9 +217,8 @@ function renderEffectif(){
       <span class="dm mono" style="margin-left:.6rem">${total}/${u.places}</span></td></tr>`;
     ms.forEach(m=>{
       const ab=absNow(m.id);
-      const court=String(m.matricule).replace(/\D/g,"").slice(-2)||"?";
       html+=`<tr>
-        <td data-l="Trooper"><div class="ident"><span class="avatar" style="--c:${c}">${esc(court)}</span><div><b>${esc(m.nom||"-")}</b><div class="mono dm">${esc(m.matricule)}</div></div></div></td>
+        <td data-l="Trooper"><div class="ident">${regBadge(u)}<div><b>${esc(m.nom||"-")}</b><div class="mono dm">${esc(m.matricule)}</div></div></div></td>
         <td data-l="Arrivée" class="mono">${fdate(m.arrivee)}</td>
         <td data-l="Absence">${ab?`<span class="state s-wr" title="${esc(ab.motif||"")}">Absent jusqu'au ${fdate(ab.date_fin)}</span>`:`<span class="state s-ok">Présent</span>`}</td>
         <td data-l="Rapport">${rapTag(m.rapport)}</td>
@@ -312,28 +319,102 @@ async function delAbsence(id){
 }
 
 /* ---------- rapports ---------- */
+const TX_START="▮ DÉBUT DE TRANSMISSION ▮", TX_END="▮ FIN DE TRANSMISSION ▮";
+/* Message mis en forme de transmission (meme format que la base). */
+function txWrap(m,u,date,body){
+  return TX_START+"\nExpéditeur : "+(m?mName(m):"Commandement")+(u?" · "+u.name:"")+"\nDate : "+fdate(date)+"\n\n"+body.trim()+"\n\n"+TX_END;
+}
+function txHtml(s){
+  return String(s||"").split("\n").map(l=>{
+    if(/^▮.*TRANSMISSION.*▮$/.test(l.trim()))return `<span class="tx-edge">${esc(l)}</span>`;
+    if(/^(Expéditeur|Date) : /.test(l))return `<span class="tx-meta">${esc(l)}</span>`;
+    return esc(l)+"\n";
+  }).join("").replace(/\n+$/,"");
+}
+const visibleReports=()=>DB.reports.filter(r=>SESSION||r.statut!=="Refusé");
+function statTag(r){
+  if(r.statut==="En attente")return `<span class="tag wr">En attente</span>`;
+  if(r.statut==="Refusé")return `<span class="tag dm">Refusé</span>`;
+  return `<span class="tag ok">Validé</span>`;
+}
 function repItem(r,short){
   const m=r.member_id?memberOf(r.member_id):null;
-  const txt=short&&r.contenu.length>160?r.contenu.slice(0,160)+"…":r.contenu;
-  return `<div class="item"><div class="grow">
-      <div class="t"><span class="tag">${esc(r.type)}</span> ${esc(r.titre)}</div>
-      <div class="m">${fdate(r.date_rapport)}${m?" · par "+esc(mName(m)):(r.auteur?" · par "+esc(r.auteur):"")}${r.participants?" · avec "+esc(r.participants):""}</div>
-      ${txt?`<div class="c">${esc(txt)}</div>`:""}</div>
-    ${SESSION&&!short?`<div class="act"><button class="btn sm" onclick="openReport(${r.id})" title="Modifier"><i data-lucide="pencil"></i></button><button class="btn sm del" onclick="delReport(${r.id})" title="Supprimer"><i data-lucide="trash-2"></i></button></div>`:""}
+  const wait=r.statut==="En attente";
+  let body=r.contenu||"";
+  if(short){const core=body.replace(TX_START,"").replace(TX_END,"").replace(/^\s*Expéditeur : .*$/m,"").replace(/^\s*Date : .*$/m,"").trim();body=core.length>160?core.slice(0,160)+"…":core;}
+  let act="";
+  if(SESSION&&!short){
+    act=`<div class="act">`
+      +(wait?`<button class="btn sm ok" onclick="busy(this,()=>judgeReport(${r.id},true))" title="Valider"><i data-lucide="check"></i>Valider</button><button class="btn sm del" onclick="busy(this,()=>judgeReport(${r.id},false))" title="Refuser"><i data-lucide="x"></i>Refuser</button>`:"")
+      +`<button class="btn sm" onclick="openReport(${r.id})" title="Modifier"><i data-lucide="pencil"></i></button><button class="btn sm del" onclick="delReport(${r.id})" title="Supprimer"><i data-lucide="trash-2"></i></button></div>`;
+  }
+  return `<div class="item${wait?" wait":""}"><div class="grow">
+      <div class="t"><span class="tag">${esc(r.type)}</span> ${esc(r.titre)} ${statTag(r)}</div>
+      <div class="m">${fdate(r.date_rapport)}${m?" · par "+esc(mName(m)):(r.auteur?" · par "+esc(r.auteur):"")}${r.participants?" · avec "+esc(r.participants):""}${r.valide_par&&r.statut!=="En attente"?" · "+(r.statut==="Refusé"?"refusé":"validé")+" par "+esc(r.valide_par):""}</div>
+      ${body?(short?`<div class="c">${esc(body)}</div>`:`<div class="tx">${txHtml(body)}</div>`):""}</div>${act}
   </div>`;
 }
 function renderRapports(){
-  const sel=$("repType"),cur=sel.value;
+  const sel=$("repType"),cur=sel.value,st=$("repStat").value;
   sel.innerHTML=`<option value="">Tous les types</option>`+REPORT_TYPES.map(t=>`<option${t===cur?" selected":""}>${t}</option>`).join("");
   const q=$("repQ").value.trim().toLowerCase();
-  const l=DB.reports.filter(r=>(!cur||r.type===cur)&&(!q||[r.titre,r.contenu,r.participants,r.auteur,mName(memberOf(r.member_id))].some(v=>String(v||"").toLowerCase().includes(q))));
+  const l=visibleReports().filter(r=>(!cur||r.type===cur)&&(!st||r.statut===st)&&(!q||[r.titre,r.contenu,r.participants,r.auteur,mName(memberOf(r.member_id))].some(v=>String(v||"").toLowerCase().includes(q))))
+    .sort((a,b)=>(b.statut==="En attente")-(a.statut==="En attente"));
   $("repList").innerHTML=l.length?l.map(r=>repItem(r,false)).join(""):`<div class="empty">Aucun rapport</div>`;
   $("repCount").textContent=l.length+" rapport"+(l.length>1?"s":"");
 }
+function renderPending(){
+  const n=DB.reports.filter(r=>r.statut==="En attente").length, b=$("nbPending");
+  b.textContent=n;b.hidden=!(SESSION&&n);
+}
+
+/* envoi par un trooper (sans compte) */
+function openSend(){
+  if(!DB.members.length){toast("L'effectif n'est pas encore chargé.","err");return;}
+  const units=DB.units.filter(u=>DB.members.some(m=>m.unit_id===u.id));
+  $("sUnit").innerHTML=`<option value="">Choisis ton unité</option>`+units.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("");
+  $("sType").innerHTML=REPORT_TYPES.map(t=>`<option>${t}</option>`).join("");
+  $("sTitre").value="";$("sPart").value="";$("sCont").value="";
+  sendMembers();openM("mSend");
+}
+function sendMembers(){
+  const uid=+$("sUnit").value;
+  const ms=DB.members.filter(m=>m.unit_id===uid);
+  $("sMem").innerHTML=uid?`<option value="">Choisis ton nom</option>`+ms.map(m=>`<option value="${m.id}">${esc(mName(m))}</option>`).join(""):`<option value="">Choisis d'abord ton unité</option>`;
+  sendPreview();
+}
+function sendPreview(){
+  const m=memberOf(+$("sMem").value), u=m&&unitOf(m.unit_id);
+  $("sPrev").innerHTML=txHtml(txWrap(m,u,today(),$("sCont").value||"…"));
+}
+async function sendReport(){
+  const mid=+$("sMem").value;
+  if(!mid){toast("Choisis ton unité et ton nom.","err");return;}
+  const titre=$("sTitre").value.trim(), cont=$("sCont").value.trim();
+  if(titre.length<3){toast("Donne un titre au rapport.","err");return;}
+  if(cont.length<10){toast("Le message est trop court.","err");return;}
+  try{
+    await rpc("tr_submit_report",{p_member_id:mid,p_type:$("sType").value,p_titre:titre,p_participants:$("sPart").value.trim(),p_contenu:cont});
+    closeM("mSend");toast("Transmission envoyée. Elle attend la validation d'un officier.","ok");loadAll();
+  }catch(e){toast(e.message,"err");}
+}
+
+/* validation par un officier */
+async function judgeReport(id,ok){
+  const r=DB.reports.find(x=>x.id===id);if(!r)return;
+  try{
+    await write("tr_reports","update",id,{statut:ok?"Validé":"Refusé",valide_par:SESSION.pseudo||SESSION.steam_id},(ok?"Validation : ":"Refus : ")+r.titre);
+    const m=r.member_id&&memberOf(r.member_id);
+    if(ok&&m&&m.rapport!=="Effectué")await write("tr_members","update",m.id,{rapport:"Effectué"},mName(m)+" : rapport effectué");
+    toast(ok?"Rapport validé":"Rapport refusé","ok");loadAll();
+  }catch(e){toast(e.message,"err");}
+}
+
+/* redaction directe par un officier */
 function openReport(id){
   if(!SESSION)return;
   const r=id?DB.reports.find(x=>x.id===id):null;_editId=r?r.id:null;
-  $("mRepT").textContent=r?"Modifier le rapport":"Nouveau rapport";
+  $("mRepT").textContent=r?"Modifier le rapport":"Rédiger un rapport";
   $("rDate").value=r?r.date_rapport:today();
   $("rType").innerHTML=REPORT_TYPES.map(t=>`<option${r&&r.type===t?" selected":""}>${t}</option>`).join("");
   $("rTitre").value=r?r.titre:"";$("rPart").value=r?r.participants:"";$("rCont").value=r?r.contenu:"";
@@ -342,17 +423,18 @@ function openReport(id){
   openM("mRep");
 }
 async function saveReport(){
-  const mid=$("rMem").value?+$("rMem").value:null;
-  const d={date_rapport:$("rDate").value||today(),type:$("rType").value,titre:$("rTitre").value.trim(),member_id:mid,
-    auteur:mid?mName(memberOf(mid)):(SESSION&&SESSION.pseudo)||"",participants:$("rPart").value.trim(),contenu:$("rCont").value.trim()};
+  const mid=$("rMem").value?+$("rMem").value:null, m=mid&&memberOf(mid);
+  let cont=$("rCont").value.trim();
+  const date=$("rDate").value||today();
+  if(cont&&!cont.includes(TX_START))cont=txWrap(m,m&&unitOf(m.unit_id),date,cont);
+  const d={date_rapport:date,type:$("rType").value,titre:$("rTitre").value.trim(),member_id:mid,
+    auteur:m?mName(m):(SESSION&&SESSION.pseudo)||"",participants:$("rPart").value.trim(),contenu:cont};
   if(!d.titre){toast("Donne un titre au rapport.","err");return;}
   const isNew=!_editId;
+  if(isNew){d.statut="Validé";d.valide_par=SESSION.pseudo||SESSION.steam_id;}
   try{
     await write("tr_reports",isNew?"insert":"update",_editId,d,d.titre);
-    if(isNew&&mid&&$("rMark").checked){
-      const m=memberOf(mid);
-      if(m&&m.rapport!=="Effectué")await write("tr_members","update",mid,{rapport:"Effectué"},mName(m)+" : rapport effectué");
-    }
+    if(isNew&&m&&$("rMark").checked&&m.rapport!=="Effectué")await write("tr_members","update",mid,{rapport:"Effectué"},mName(m)+" : rapport effectué");
     closeM("mRep");toast(isNew?"Rapport publié":"Rapport modifié","ok");loadAll();
   }catch(e){toast(e.message,"err");}
 }
