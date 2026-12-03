@@ -29,7 +29,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;color:var(--tx)}
 .brand .logo{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
   background:linear-gradient(145deg,#ff3347,#8a0f1d);box-shadow:0 0 22px var(--acg),inset 0 1px 0 rgba(255,255,255,.3)}
-.brand .logo svg{width:22px;height:22px;color:#fff}
+.brand .logo{overflow:hidden;background:#140a0d;border:1px solid var(--ln2)}
+.brand .logo img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .brand b{font-family:var(--fd);font-weight:700;font-size:1.35rem;letter-spacing:.14em}
 .brand small{display:block;font-family:var(--fm);font-size:.62rem;letter-spacing:.22em;color:var(--ac2);margin-top:-4px}
 .nav{display:flex;gap:.25rem;flex-wrap:wrap;flex:1}
@@ -187,3 +188,36 @@ footer{position:relative;z-index:1;text-align:center;color:var(--dm2);font-famil
   .tbl.cards tr.unit-row td{display:block}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- logo de l'accueil ---------- */
+.hero{display:flex;align-items:center;gap:2rem;flex-wrap:wrap}
+.hero-t{flex:1;min-width:260px;position:relative;z-index:1}
+.hero-logo{width:min(260px,60vw);height:auto;position:relative;z-index:1;filter:drop-shadow(0 10px 30px rgba(255,42,61,.35));border-radius:16px}
+
+/* pastille du nombre de rapports en attente */
+.nb{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ac);color:#fff;font-family:var(--fm);font-size:.68rem;box-shadow:0 0 10px var(--acg)}
+
+/* ---------- transmission ---------- */
+.tx{font-family:var(--fm);font-size:.84rem;line-height:1.6;white-space:pre-wrap;color:#e9dcde;margin-top:.55rem;
+  border:1px solid var(--ln2);border-left:3px solid var(--ac);border-radius:10px;padding:.8rem 1rem;
+  background:repeating-linear-gradient(0deg,rgba(255,42,61,.035) 0 2px,transparent 2px 4px),rgba(0,0,0,.35)}
+.tx .tx-edge{display:block;color:var(--ac2);letter-spacing:.22em;font-weight:500;text-shadow:0 0 10px var(--acg)}
+.tx .tx-meta{display:block;color:var(--dm)}
+.item.wait{background:linear-gradient(90deg,rgba(255,176,32,.07),transparent 60%)}
+.item .act{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
+.btn.ok{border-color:rgba(61,220,132,.5);color:var(--ok)} .btn.ok:hover{background:rgba(61,220,132,.12)}
+
+/* ---------- ecusson de regiment devant le nom ---------- */
+.reg{--c:var(--ac);position:relative;width:46px;height:52px;flex:none;display:grid;place-items:center;text-align:center;
+  clip-path:polygon(50% 0,100% 16%,100% 62%,50% 100%,0 62%,0 16%);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff 15%),color-mix(in srgb,var(--c) 55%,#000) 70%);
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 45%,transparent))}
+.reg::before{content:"";position:absolute;inset:2px;clip-path:inherit;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 40%,#120a0c),#0d0709 75%)}
+.reg::after{content:"";position:absolute;inset:0;clip-path:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 60%);background-size:250% 100%;animation:regShine 6s ease-in-out infinite}
+@keyframes regShine{0%,70%{background-position:120% 0}100%{background-position:-120% 0}}
+.reg b{position:relative;font-family:var(--fd);font-weight:700;font-size:1.02rem;line-height:.9;color:#fff;margin-top:-4px;
+  text-shadow:0 0 8px color-mix(in srgb,var(--c) 80%,transparent)}
+.reg small{position:relative;display:block;font-family:var(--fm);font-size:.52rem;letter-spacing:.14em;color:color-mix(in srgb,var(--c) 55%,#fff);margin-top:1px}
+@media (prefers-reduced-motion:reduce){.reg::after{animation:none}}
