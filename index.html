@@ -4,26 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="google" content="notranslate">
-<title>ARC Trooper - Centre de commandement</title>
+<title>Arc-trooper Dashboard</title>
 <meta name="description" content="Effectif, absences et rapports des ARC Troopers.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4111f'/%3E%3Cpath d='M16 5l9 4v7c0 6-4 10-9 11-5-1-9-5-9-11V9z' fill='none' stroke='white' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="img/casque.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
 <header class="top"><div class="top-in">
   <a class="brand" href="#" onclick="go('accueil');return false">
-    <span class="logo"><i data-lucide="shield-half"></i></span>
-    <span><b>ARC TROOPER</b><small>CENTRE DE COMMANDEMENT</small></span>
+    <span class="logo"><img src="img/casque.png" alt=""></span>
+    <span><b>ARC-TROOPER</b><small>DASHBOARD</small></span>
   </a>
   <nav class="nav" id="nav">
     <button data-t="accueil"><i data-lucide="layout-dashboard"></i>Accueil</button>
     <button data-t="effectif"><i data-lucide="users"></i>Effectif</button>
     <button data-t="absences"><i data-lucide="calendar-x"></i>Absences</button>
-    <button data-t="rapports"><i data-lucide="file-text"></i>Rapports</button>
+    <button data-t="rapports"><i data-lucide="file-text"></i>Rapports<span class="nb" id="nbPending" hidden></span></button>
     <button data-t="unites"><i data-lucide="layers"></i>Unités</button>
     <button data-t="journal"><i data-lucide="history"></i>Journal</button>
   </nav>
@@ -35,9 +35,13 @@
   <!-- ACCUEIL -->
   <section class="tab" data-tab="accueil">
     <div class="hero">
-      <p class="kick">// ARC TROOPERS</p>
-      <h1>CENTRE DE <span>COMMANDEMENT</span></h1>
-      <p>Effectif, absences et rapports des ARC Troopers, mis à jour en direct.</p>
+      <div class="hero-t">
+        <p class="kick">// ARC TROOPERS</p>
+        <h1>ARC-TROOPER <span>DASHBOARD</span></h1>
+        <p>Effectif, absences et rapports des ARC Troopers, mis à jour en direct.</p>
+        <button class="btn pri" style="margin-top:1.1rem" onclick="openSend()"><i data-lucide="radio"></i>Envoyer un rapport</button>
+      </div>
+      <img class="hero-logo" src="img/logo.png" alt="Emblème ARC Troopers">
     </div>
     <div class="stats" id="stats"></div>
     <div class="band" id="homeBand"></div>
@@ -86,11 +90,13 @@
   <!-- RAPPORTS -->
   <section class="tab" data-tab="rapports" hidden>
     <div class="head"><h2>Rapports</h2><span class="line"></span>
-      <button class="btn pri ed" onclick="openReport()"><i data-lucide="file-plus"></i>Nouveau rapport</button>
+      <button class="btn pri" onclick="openSend()"><i data-lucide="radio"></i>Envoyer un rapport</button>
+      <button class="btn ed" onclick="openReport()"><i data-lucide="file-plus"></i>Rédiger (officier)</button>
     </div>
     <div class="bar">
       <label class="search"><i data-lucide="search"></i><input type="text" id="repQ" placeholder="Rechercher dans les rapports…" oninput="renderRapports()"></label>
       <select id="repType" onchange="renderRapports()"><option value="">Tous les types</option></select>
+      <select id="repStat" onchange="renderRapports()"><option value="">Tous les statuts</option><option>En attente</option><option>Validé</option><option class="ed">Refusé</option></select>
       <span class="count" id="repCount"></span>
     </div>
     <div class="panel"><div class="list" id="repList"></div></div>
@@ -118,7 +124,7 @@
   </section>
 </main>
 
-<footer>ARC TROOPER · CENTRE DE COMMANDEMENT</footer>
+<footer>ARC-TROOPER DASHBOARD · Emblème : Justin Thouless (Thouless_Art)</footer>
 
 <!-- TROOPER -->
 <div class="modal-bg" id="mMember"><div class="modal">
@@ -195,6 +201,26 @@
   <div class="modal-f"><button class="btn ghost" onclick="closeM('mUnit')">Annuler</button><button class="btn pri" onclick="busy(this,saveUnit)">Enregistrer</button></div>
 </div></div>
 
+<!-- ENVOI D'UN RAPPORT PAR UN TROOPER -->
+<div class="modal-bg" id="mSend"><div class="modal">
+  <div class="modal-h"><h3>Envoyer un rapport</h3><button class="x" onclick="closeM('mSend')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="modal-b">
+    <p class="hint" style="margin:0">Ton rapport part en transmission vers le commandement. Il reste « en attente » jusqu'à sa validation par un officier.</p>
+    <div class="row">
+      <div class="field"><label>Ton unité</label><select id="sUnit" onchange="sendMembers()"></select></div>
+      <div class="field"><label>Ton nom</label><select id="sMem" onchange="sendPreview()"></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Type</label><select id="sType"></select></div>
+      <div class="field"><label>Participants</label><input type="text" id="sPart" placeholder="ex: Zayck, Vluk" autocomplete="off" maxlength="300"></div>
+    </div>
+    <div class="field"><label>Titre</label><input type="text" id="sTitre" placeholder="ex: Patrouille sur Kamino" autocomplete="off" maxlength="150"></div>
+    <div class="field"><label>Message</label><textarea id="sCont" rows="6" maxlength="8000" placeholder="Déroulé, résultats, remarques…" oninput="sendPreview()"></textarea></div>
+    <div class="field"><label>Aperçu de la transmission</label><div class="tx" id="sPrev"></div></div>
+  </div>
+  <div class="modal-f"><button class="btn ghost" onclick="closeM('mSend')">Annuler</button><button class="btn pri" onclick="busy(this,sendReport)"><i data-lucide="send"></i>Transmettre</button></div>
+</div></div>
+
 <!-- CONFIRMATION -->
 <div class="modal-bg" id="mAsk"><div class="modal" style="width:min(460px,100%)">
   <div class="modal-h"><h3 id="askT">Confirmer</h3></div>
@@ -205,6 +231,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>
