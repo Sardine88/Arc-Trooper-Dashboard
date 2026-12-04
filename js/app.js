@@ -389,6 +389,7 @@ function actButtons(r){
   if(!isAlpha())return "";
   const wait=r.statut==="En attente";
   return `<div class="act">`
+    +(isAdmin()?`<label class="disp vchk" title="Admin : cocher pour valider, décocher pour remettre en attente"><input type="checkbox"${r.statut==="Validé"?" checked":""} onchange="toggleValid(${r.id},this)"><span></span><em>Validé</em></label>`:"")
     +(wait?`<button class="btn sm ok" onclick="busy(this,()=>judgeReport(${r.id},true))" title="Valider"><i data-lucide="check"></i>Valider</button><button class="btn sm del" onclick="busy(this,()=>judgeReport(${r.id},false))" title="Refuser"><i data-lucide="x"></i>Refuser</button>`:"")
     +`<button class="btn sm" onclick="openReport(${r.id})" title="Modifier"><i data-lucide="pencil"></i></button><button class="btn sm del" onclick="delReport(${r.id})" title="Supprimer"><i data-lucide="trash-2"></i></button></div>`;
 }
@@ -445,6 +446,16 @@ async function judgeReport(id,ok){
     const n=ok&&isTraining(r)&&r.compte_rapport?presents(r).length:0;
     toast(ok?("Validé"+(n?` · ${n} trooper${n>1?"s":""} passé${n>1?"s":""} en rapport effectué`:"")):"Refusé","ok");loadAll();
   }catch(e){toast(e.message,"err");}
+}
+async function toggleValid(id,cb){
+  const r=DB.reports.find(x=>x.id===id);
+  if(!r||!isAdmin()){cb.checked=!cb.checked;return;}
+  cb.disabled=true;
+  try{
+    if(cb.checked)await judgeReport(id,true);
+    else{await write("tr_reports","update",id,{statut:"En attente",valide_par:""},r.titre+" : remis en attente");toast("Remis en attente","ok");loadAll();}
+  }catch(e){cb.checked=!cb.checked;toast(e.message,"err");}
+  finally{cb.disabled=false;}
 }
 function openReport(id){
   if(!isAlpha())return;
