@@ -4,15 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="google" content="notranslate">
+<meta name="robots" content="noindex">
 <title>Arc-trooper Dashboard</title>
-<meta name="description" content="Effectif, absences et rapports des ARC Troopers.">
+<meta name="description" content="Espace privé des ARC Troopers.">
 <link rel="icon" type="image/png" href="img/casque.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
-<body>
+<body class="locked">
+
+<!-- ECRAN DE CONNEXION : rien n'est visible sans compte -->
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <img src="img/logo.png" alt="Emblème ARC Troopers">
+    <h1>ARC-TROOPER <span>DASHBOARD</span></h1>
+    <p>Espace privé. Connecte-toi avec ton compte Steam pour accéder au dashboard.</p>
+    <button class="btn steam" onclick="steamLogin()"><i data-lucide="log-in"></i>Connexion Steam</button>
+    <div id="gateMsg"></div>
+    <details id="setupBox">
+      <summary>Première connexion du responsable</summary>
+      <div class="field"><label>Code de mise en route</label><input type="text" id="setupCode" placeholder="ARC-XXXX-XXXX" autocomplete="off"></div>
+      <div class="field"><label>Ton pseudo</label><input type="text" id="setupPseudo" placeholder="ex: Commandant Sardine" autocomplete="off" maxlength="60"></div>
+      <button class="btn pri" style="margin-top:.6rem" onclick="setupLogin()"><i data-lucide="shield-check"></i>Valider et se connecter avec Steam</button>
+    </details>
+  </div>
+</div>
 
 <header class="top"><div class="top-in">
   <a class="brand" href="#" onclick="go('accueil');return false">
@@ -22,10 +40,12 @@
   <nav class="nav" id="nav">
     <button data-t="accueil"><i data-lucide="layout-dashboard"></i>Accueil</button>
     <button data-t="effectif"><i data-lucide="users"></i>Effectif</button>
-    <button data-t="absences"><i data-lucide="calendar-x"></i>Absences</button>
+    <button data-t="entrainements"><i data-lucide="crosshair"></i>Entraînements</button>
     <button data-t="rapports"><i data-lucide="file-text"></i>Rapports<span class="nb" id="nbPending" hidden></span></button>
+    <button data-t="absences"><i data-lucide="calendar-x"></i>Absences</button>
     <button data-t="unites"><i data-lucide="layers"></i>Unités</button>
-    <button data-t="journal"><i data-lucide="history"></i>Journal</button>
+    <button data-t="comptes" class="ed"><i data-lucide="key-round"></i>Comptes</button>
+    <button data-t="journal" class="ed"><i data-lucide="history"></i>Journal</button>
   </nav>
   <div class="who" id="who"></div>
 </div></header>
@@ -38,8 +58,12 @@
       <div class="hero-t">
         <p class="kick">// ARC TROOPERS</p>
         <h1>ARC-TROOPER <span>DASHBOARD</span></h1>
-        <p>Effectif, absences et rapports des ARC Troopers, mis à jour en direct.</p>
-        <button class="btn pri" style="margin-top:1.1rem" onclick="openSend()"><i data-lucide="radio"></i>Envoyer un rapport</button>
+        <p id="heroTxt">Effectif, entraînements, absences et rapports des ARC Troopers.</p>
+        <div style="margin-top:1.1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn pri" onclick="openSend()"><i data-lucide="radio"></i>Envoyer un rapport</button>
+          <button class="btn" onclick="openTraining()"><i data-lucide="crosshair"></i>Déclarer un entraînement</button>
+          <button class="btn ghost tp" onclick="openProfile(SESSION.member_id)"><i data-lucide="user"></i>Mon profil</button>
+        </div>
       </div>
       <img class="hero-logo" src="img/logo.png" alt="Emblème ARC Troopers">
     </div>
@@ -47,7 +71,7 @@
     <div class="band" id="homeBand"></div>
     <div class="grid2">
       <div class="panel"><div class="panel-h"><i data-lucide="calendar-x"></i>Absences en cours et à venir</div><div class="list" id="homeAbs"></div></div>
-      <div class="panel"><div class="panel-h"><i data-lucide="file-text"></i>Derniers rapports</div><div class="list" id="homeRep"></div></div>
+      <div class="panel"><div class="panel-h"><i data-lucide="crosshair"></i>Derniers entraînements</div><div class="list" id="homeTrain"></div></div>
     </div>
   </section>
 
@@ -58,23 +82,51 @@
     </div>
     <div class="band" id="effBand"></div>
     <div class="bar">
-      <label class="search"><i data-lucide="search"></i><input type="text" id="effQ" placeholder="Rechercher (nom, matricule, Discord, SteamID…)" oninput="renderEffectif()"></label>
+      <label class="search"><i data-lucide="search"></i><input type="text" id="effQ" placeholder="Rechercher (nom, matricule, Discord…)" oninput="renderEffectif()"></label>
       <select id="effUnit" onchange="renderEffectif()"><option value="">Toutes les unités</option></select>
       <label class="check"><input type="checkbox" id="effFree" checked onchange="renderEffectif()"> Places libres</label>
       <span class="count" id="effCount"></span>
     </div>
+    <p class="hint" style="margin:.2rem 0 .7rem">Clique sur un nom pour ouvrir son profil.</p>
     <div class="panel"><div class="panel-b flush wrap">
       <table class="tbl cards">
-        <thead><tr><th>Identification</th><th>Arrivée</th><th>Absence</th><th>Rapport</th><th>Blâmes</th><th>Médaille</th><th>Discord &amp; SteamID</th><th class="ed"></th></tr></thead>
+        <thead><tr><th>Trooper</th><th>Arrivée</th><th>Absence</th><th>Rapport</th><th>Blâmes</th><th>Médaille</th><th>Discord</th><th class="ed"></th></tr></thead>
         <tbody id="effBody"></tbody>
       </table>
     </div></div>
   </section>
 
+  <!-- ENTRAINEMENTS -->
+  <section class="tab" data-tab="entrainements" hidden>
+    <div class="head"><h2>Entraînements</h2><span class="line"></span>
+      <button class="btn pri" onclick="openTraining()"><i data-lucide="crosshair"></i>Déclarer un entraînement</button>
+    </div>
+    <div class="bar">
+      <select id="trType" onchange="renderTrainings()"><option value="">Tous les types</option></select>
+      <select id="trUnit" onchange="renderTrainings()"><option value="">Toutes les unités</option></select>
+      <span class="count" id="trCount"></span>
+    </div>
+    <div class="panel"><div class="list" id="trList"></div></div>
+  </section>
+
+  <!-- RAPPORTS -->
+  <section class="tab" data-tab="rapports" hidden>
+    <div class="head"><h2>Rapports</h2><span class="line"></span>
+      <button class="btn pri" onclick="openSend()"><i data-lucide="radio"></i>Envoyer un rapport</button>
+    </div>
+    <div class="bar">
+      <label class="search"><i data-lucide="search"></i><input type="text" id="repQ" placeholder="Rechercher dans les rapports…" oninput="renderRapports()"></label>
+      <select id="repType" onchange="renderRapports()"><option value="">Tous les types</option></select>
+      <select id="repStat" onchange="renderRapports()"><option value="">Tous les statuts</option><option>En attente</option><option>Validé</option><option>Refusé</option></select>
+      <span class="count" id="repCount"></span>
+    </div>
+    <div class="panel"><div class="list" id="repList"></div></div>
+  </section>
+
   <!-- ABSENCES -->
   <section class="tab" data-tab="absences" hidden>
     <div class="head"><h2>Absences</h2><span class="line"></span>
-      <button class="btn pri ed" onclick="openAbsence()"><i data-lucide="calendar-plus"></i>Déclarer une absence</button>
+      <button class="btn pri" onclick="openAbsence()"><i data-lucide="calendar-plus"></i>Déclarer une absence</button>
     </div>
     <div class="bar">
       <select id="absWhen" onchange="renderAbsences()">
@@ -85,21 +137,6 @@
       <span class="count" id="absCount"></span>
     </div>
     <div class="panel"><div class="list" id="absList"></div></div>
-  </section>
-
-  <!-- RAPPORTS -->
-  <section class="tab" data-tab="rapports" hidden>
-    <div class="head"><h2>Rapports</h2><span class="line"></span>
-      <button class="btn pri" onclick="openSend()"><i data-lucide="radio"></i>Envoyer un rapport</button>
-      <button class="btn ed" onclick="openReport()"><i data-lucide="file-plus"></i>Rédiger (officier)</button>
-    </div>
-    <div class="bar">
-      <label class="search"><i data-lucide="search"></i><input type="text" id="repQ" placeholder="Rechercher dans les rapports…" oninput="renderRapports()"></label>
-      <select id="repType" onchange="renderRapports()"><option value="">Tous les types</option></select>
-      <select id="repStat" onchange="renderRapports()"><option value="">Tous les statuts</option><option>En attente</option><option>Validé</option><option class="ed">Refusé</option></select>
-      <span class="count" id="repCount"></span>
-    </div>
-    <div class="panel"><div class="list" id="repList"></div></div>
   </section>
 
   <!-- UNITES -->
@@ -115,7 +152,25 @@
     </div></div>
   </section>
 
-  <!-- JOURNAL -->
+  <!-- COMPTES (Alpha) -->
+  <section class="tab" data-tab="comptes" hidden>
+    <div class="head"><h2>Comptes</h2><span class="line"></span>
+      <button class="btn pri adm" onclick="openAcct()"><i data-lucide="user-plus"></i>Ajouter un compte Alpha</button>
+    </div>
+    <p class="hint" style="margin:.2rem 0 .8rem">Un <b>compte Alpha</b> peut tout modifier et valider. Un <b>compte Trooper</b> voit le site, envoie ses rapports et entraînements, et déclare ses absences. Un trooper peut se connecter dès que son Steam ID (17 chiffres, 7656119…) est enregistré ci-dessous.</p>
+    <div class="panel" style="margin-bottom:1.2rem"><div class="panel-h"><i data-lucide="shield"></i>Comptes Alpha</div>
+      <div class="panel-b flush wrap"><table class="tbl cards">
+        <thead><tr><th>Pseudo</th><th>Steam ID</th><th>Rôle</th><th>Depuis</th><th class="adm"></th></tr></thead>
+        <tbody id="acctAlpha"></tbody>
+      </table></div></div>
+    <div class="panel"><div class="panel-h"><i data-lucide="users"></i>Comptes Trooper : Steam ID de chacun</div>
+      <div class="panel-b flush wrap"><table class="tbl cards">
+        <thead><tr><th>Trooper</th><th>Steam ID</th><th>Accès</th></tr></thead>
+        <tbody id="acctTroop"></tbody>
+      </table></div></div>
+  </section>
+
+  <!-- JOURNAL (Alpha) -->
   <section class="tab" data-tab="journal" hidden>
     <div class="head"><h2>Journal des modifications</h2><span class="line"></span>
       <button class="btn ghost" onclick="loadAll(true)"><i data-lucide="refresh-cw"></i>Actualiser</button>
@@ -126,7 +181,7 @@
 
 <footer>ARC-TROOPER DASHBOARD · Emblème : Justin Thouless (Thouless_Art)</footer>
 
-<!-- TROOPER -->
+<!-- TROOPER (Alpha) -->
 <div class="modal-bg" id="mMember"><div class="modal">
   <div class="modal-h"><h3 id="mMemberT">Ajouter un trooper</h3><button class="x" onclick="closeM('mMember')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
   <div class="modal-b">
@@ -144,43 +199,63 @@
     </div>
     <div class="row">
       <div class="field"><label>Discord</label><input type="text" id="fDis" placeholder="pseudo Discord" autocomplete="off"></div>
-      <div class="field"><label>SteamID</label><input type="text" id="fSteam" placeholder="7656119…" autocomplete="off"></div>
+      <div class="field"><label>Steam ID (compte Trooper)</label><input type="text" id="fSteam" placeholder="7656119…" autocomplete="off" inputmode="numeric" maxlength="17"></div>
     </div>
     <label class="check"><input type="checkbox" id="fMed"> Médaille Arc Trooper</label>
-    <div class="field"><label>Note</label><textarea id="fNote" rows="2" placeholder="Remarque (facultatif)"></textarea></div>
+    <div class="field"><label>Note (visible par les Alpha)</label><textarea id="fNote" rows="2" placeholder="Remarque (facultatif)"></textarea></div>
   </div>
-  <div class="modal-f"><button class="btn ghost" onclick="closeM('mMember')">Annuler</button><button class="btn pri" id="mMemberOk" onclick="busy(this,saveMember)">Enregistrer</button></div>
+  <div class="modal-f"><button class="btn ghost" onclick="closeM('mMember')">Annuler</button><button class="btn pri" onclick="busy(this,saveMember)">Enregistrer</button></div>
+</div></div>
+
+<!-- PROFIL -->
+<div class="modal-bg" id="mProf"><div class="modal" style="width:min(720px,100%)">
+  <div class="modal-h"><h3>Profil</h3><button class="x" onclick="closeM('mProf')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="modal-b" id="profBody"></div>
+  <div class="modal-f" id="profFoot"></div>
+</div></div>
+
+<!-- ENTRAINEMENT -->
+<div class="modal-bg" id="mTrain"><div class="modal" style="width:min(720px,100%)">
+  <div class="modal-h"><h3>Déclarer un entraînement</h3><button class="x" onclick="closeM('mTrain')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="modal-b">
+    <div class="row">
+      <div class="field"><label>Date</label><input type="date" id="tDate"></div>
+      <div class="field"><label>Type d'entraînement</label><select id="tType"></select></div>
+    </div>
+    <div class="field"><label>Unités présentes</label><div class="chk-units" id="tUnits"></div></div>
+    <div class="field"><label>Troopers présents <span class="dm" id="tNb"></span></label><div class="chk-grid" id="tMems"></div></div>
+    <div class="field"><label>Compte rendu</label><textarea id="tCont" rows="4" maxlength="8000" placeholder="Exercices faits, niveau, remarques…"></textarea></div>
+    <label class="check"><input type="checkbox" id="tCompte" checked> Compte comme rapport pour les présents (rapport « Effectué » à la validation)</label>
+    <p class="hint" id="tHint" style="margin:.4rem 0 0"></p>
+  </div>
+  <div class="modal-f"><button class="btn ghost" onclick="closeM('mTrain')">Annuler</button><button class="btn pri" onclick="busy(this,saveTraining)"><i data-lucide="send"></i>Enregistrer</button></div>
 </div></div>
 
 <!-- ABSENCE -->
 <div class="modal-bg" id="mAbs"><div class="modal">
   <div class="modal-h"><h3 id="mAbsT">Déclarer une absence</h3><button class="x" onclick="closeM('mAbs')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
   <div class="modal-b">
-    <div class="field"><label>Trooper</label><select id="aMem"></select></div>
+    <div class="field" id="aMemF"><label>Trooper</label><select id="aMem"></select></div>
     <div class="row">
       <div class="field"><label>Du</label><input type="date" id="aDeb"></div>
       <div class="field"><label>Au</label><input type="date" id="aFin"></div>
     </div>
-    <div class="field"><label>Motif</label><textarea id="aMot" rows="3" placeholder="ex: vacances, examens…"></textarea></div>
+    <div class="field"><label>Motif</label><textarea id="aMot" rows="3" placeholder="ex: vacances, examens…" maxlength="300"></textarea></div>
   </div>
   <div class="modal-f"><button class="btn ghost" onclick="closeM('mAbs')">Annuler</button><button class="btn pri" onclick="busy(this,saveAbsence)">Enregistrer</button></div>
 </div></div>
 
-<!-- RAPPORT -->
+<!-- MODIFIER UN RAPPORT (Alpha) -->
 <div class="modal-bg" id="mRep"><div class="modal">
-  <div class="modal-h"><h3 id="mRepT">Nouveau rapport</h3><button class="x" onclick="closeM('mRep')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="modal-h"><h3>Modifier le rapport</h3><button class="x" onclick="closeM('mRep')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
   <div class="modal-b">
     <div class="row">
       <div class="field"><label>Date</label><input type="date" id="rDate"></div>
       <div class="field"><label>Type</label><select id="rType"></select></div>
     </div>
-    <div class="field"><label>Titre</label><input type="text" id="rTitre" placeholder="ex: Opération sur Umbara" autocomplete="off"></div>
-    <div class="row">
-      <div class="field"><label>Auteur (trooper)</label><select id="rMem"></select></div>
-      <div class="field"><label>Participants</label><input type="text" id="rPart" placeholder="ex: Zayck, Vluk, Billy" autocomplete="off"></div>
-    </div>
-    <div class="field"><label>Contenu</label><textarea id="rCont" rows="7" placeholder="Déroulé, résultats, remarques…"></textarea></div>
-    <label class="check" id="rMarkL"><input type="checkbox" id="rMark" checked> Passer le rapport de l'auteur à « Effectué »</label>
+    <div class="field"><label>Titre</label><input type="text" id="rTitre" autocomplete="off"></div>
+    <div class="field"><label>Participants</label><input type="text" id="rPart" autocomplete="off"></div>
+    <div class="field"><label>Contenu</label><textarea id="rCont" rows="9"></textarea></div>
   </div>
   <div class="modal-f"><button class="btn ghost" onclick="closeM('mRep')">Annuler</button><button class="btn pri" onclick="busy(this,saveReport)">Enregistrer</button></div>
 </div></div>
@@ -201,15 +276,11 @@
   <div class="modal-f"><button class="btn ghost" onclick="closeM('mUnit')">Annuler</button><button class="btn pri" onclick="busy(this,saveUnit)">Enregistrer</button></div>
 </div></div>
 
-<!-- ENVOI D'UN RAPPORT PAR UN TROOPER -->
+<!-- ENVOI D'UN RAPPORT -->
 <div class="modal-bg" id="mSend"><div class="modal">
   <div class="modal-h"><h3>Envoyer un rapport</h3><button class="x" onclick="closeM('mSend')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
   <div class="modal-b">
-    <p class="hint" style="margin:0">Ton rapport part en transmission vers le commandement. Il reste « en attente » jusqu'à sa validation par un officier.</p>
-    <div class="row">
-      <div class="field"><label>Ton unité</label><select id="sUnit" onchange="sendMembers()"></select></div>
-      <div class="field"><label>Ton nom</label><select id="sMem" onchange="sendPreview()"></select></div>
-    </div>
+    <p class="hint" style="margin:0" id="sHint"></p>
     <div class="row">
       <div class="field"><label>Type</label><select id="sType"></select></div>
       <div class="field"><label>Participants</label><input type="text" id="sPart" placeholder="ex: Zayck, Vluk" autocomplete="off" maxlength="300"></div>
@@ -219,6 +290,19 @@
     <div class="field"><label>Aperçu de la transmission</label><div class="tx" id="sPrev"></div></div>
   </div>
   <div class="modal-f"><button class="btn ghost" onclick="closeM('mSend')">Annuler</button><button class="btn pri" onclick="busy(this,sendReport)"><i data-lucide="send"></i>Transmettre</button></div>
+</div></div>
+
+<!-- COMPTE ALPHA (admin) -->
+<div class="modal-bg" id="mAcct"><div class="modal">
+  <div class="modal-h"><h3 id="mAcctT">Compte Alpha</h3><button class="x" onclick="closeM('mAcct')" aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="modal-b">
+    <div class="field"><label>Steam ID (17 chiffres)</label><input type="text" id="cSteam" placeholder="7656119…" autocomplete="off" inputmode="numeric" maxlength="17"></div>
+    <div class="row">
+      <div class="field"><label>Pseudo</label><input type="text" id="cPseudo" placeholder="ex: Alpha-17" autocomplete="off" maxlength="60"></div>
+      <div class="field"><label>Rôle</label><select id="cRole"><option value="alpha">Alpha (modifie et valide)</option><option value="admin">Admin (gère aussi les comptes Alpha)</option></select></div>
+    </div>
+  </div>
+  <div class="modal-f"><button class="btn ghost" onclick="closeM('mAcct')">Annuler</button><button class="btn pri" onclick="busy(this,saveAcct)">Enregistrer</button></div>
 </div></div>
 
 <!-- CONFIRMATION -->
@@ -231,6 +315,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>
