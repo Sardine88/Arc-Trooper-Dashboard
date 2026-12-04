@@ -233,41 +233,53 @@ function rapTag(v){
   if(v==="Dispensé")return `<span class="state s-dm">Dispensé</span>`;
   return `<span class="state s-bad">Non effectué</span>`;
 }
+function flong(s){
+  const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return "-";
+  return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});
+}
+/* pastille du regiment (« 327TH »), facon grade */
+function gPill(u){return u?`<span class="gpill" style="--c:${color(u.color)}">${esc(String(u.name).toUpperCase())}</span>`:`<span class="dm">-</span>`;}
+/* petit carre du matricule : ses 2 derniers chiffres */
+function mSq(m,u){
+  const d=String(m.matricule||"").replace(/\/.*$/,"").replace(/\D/g,"");
+  return `<span class="msq" style="--c:${u?color(u.color):"var(--ac)"}">${esc(d.slice(-2)||"?")}</span>`;
+}
+function rapChip(v){
+  const cl=v==="Effectué"?"ok":v==="Dispensé"?"dm":"bad";
+  return `<span class="chip ${cl}">${esc(v||"Non effectué")}</span>`;
+}
 function renderEffectif(){
-  const sel=$("effUnit"),cur=sel.value;
-  sel.innerHTML=`<option value="">Toutes les unités</option>`+DB.units.map(u=>`<option value="${u.id}"${String(u.id)===cur?" selected":""}>${esc(u.name)}</option>`).join("");
-  $("effBand").innerHTML=unitBand();
-  const q=$("effQ").value.trim().toLowerCase(), showFree=$("effFree").checked;
-  const ed=isAlpha(), cols=ed?8:7;
-  let html="",count=0;
-  DB.units.filter(u=>!cur||String(u.id)===cur).forEach(u=>{
-    const c=color(u.color);
-    let ms=DB.members.filter(m=>m.unit_id===u.id);
-    const total=ms.length;
-    if(q)ms=ms.filter(m=>[m.matricule,m.nom,m.discord,m.steam_id].some(v=>String(v||"").toLowerCase().includes(q)));
-    if(q&&!ms.length)return;
-    count+=ms.length;
-    html+=`<tr class="unit-row" style="--c:${c}"><td colspan="${cols}">${unitPill(u)}
-      <span class="dm mono" style="margin-left:.6rem">${total}/${u.places}</span></td></tr>`;
-    ms.forEach(m=>{
-      const ab=absNow(m.id);
-      html+=`<tr>
-        <td data-l="Trooper"><div class="ident">${regBadge(u)}<div class="nm" onclick="openProfile(${m.id})" title="Voir le profil"><b>${esc(m.nom||"-")}</b><div class="mono dm">${esc(m.matricule)}${m.id===myId()?" · toi":""}</div></div></div></td>
-        <td data-l="Arrivée" class="mono">${fdate(m.arrivee)}</td>
-        <td data-l="Absence">${ab?`<span class="state s-wr" title="${esc(ab.motif||"")}">Absent jusqu'au ${fdate(ab.date_fin)}</span>`:`<span class="state s-ok">Présent</span>`}</td>
-        <td data-l="Rapport">${rapTag(m.rapport)}</td>
-        <td data-l="Blâmes"><span class="blame${m.blames?"":" z"}">${m.blames||0}</span></td>
-        <td data-l="Médaille">${m.medaille?`<span class="medal">★ Oui</span>`:`<span class="dm">-</span>`}</td>
-        <td data-l="Discord">${esc(m.discord||"-")}</td>
-        ${ed?`<td class="act"><button class="btn sm" onclick="openMember(${m.id})" title="Modifier"><i data-lucide="pencil"></i></button><button class="btn sm del" onclick="delMember(${m.id})" title="Retirer"><i data-lucide="trash-2"></i></button></td>`:""}
-      </tr>`;
-    });
-    if(showFree&&!q){
-      for(let i=total;i<u.places;i++)html+=`<tr class="free"><td colspan="${cols}">Place libre${ed?` · <a href="#" onclick="openMember(null,${u.id});return false">ajouter un trooper ici</a>`:""}</td></tr>`;
-    }
-  });
-  $("effBody").innerHTML=html||`<tr><td colspan="${cols}"><div class="empty">${DB.units.length?"Aucun trooper ne correspond":"Aucune unité"}</div></td></tr>`;
-  $("effCount").textContent=count+" trooper"+(count>1?"s":"");
+  const sel=$("effUnit"),cur=sel.value, st=$("effStat").value;
+  sel.innerHTML=`<option value="">Tous les régiments</option>`+DB.units.map(u=>`<option value="${u.id}"${String(u.id)===cur?" selected":""}>${esc(u.name)}</option>`).join("");
+  /* places par regiment */
+  $("effCaps").innerHTML=DB.units.map(u=>{
+    const n=DB.members.filter(m=>m.unit_id===u.id).length, free=Math.max(0,u.places-n);
+    return `<span class="cap">${gPill(u)}<b class="mono">${n} / ${u.places}</b>${free?`<small class="ok">${free} libre${free>1?"s":""}</small>`:`<small>complet</small>`}</span>`;
+  }).join("");
+  const q=$("effQ").value.trim().toLowerCase(), ed=isAlpha();
+  const order=new Map(DB.units.map((u,i)=>[u.id,i]));
+  const l=DB.members.filter(m=>{
+    if(cur&&String(m.unit_id)!==cur)return false;
+    const ab=!!absNow(m.id);
+    if(st==="present"&&ab)return false; if(st==="absent"&&!ab)return false;
+    return !q||[m.matricule,m.nom,m.discord,m.steam_id].some(v=>String(v||"").toLowerCase().includes(q));
+  }).sort((a,b)=>(order.get(a.unit_id)??99)-(order.get(b.unit_id)??99)||String(a.matricule).localeCompare(String(b.matricule)));
+  $("effBody").innerHTML=l.length?l.map(m=>{
+    const u=unitOf(m.unit_id), ab=absNow(m.id);
+    return `<tr${m.id===myId()?' class="me-row"':""}>
+      <td data-l="Régiment">${gPill(u)}</td>
+      <td data-l="Matricule"><span class="mat">${mSq(m,u)}<b class="mono">${esc(m.matricule)}</b></span></td>
+      <td data-l="Nom"><a href="#" class="nm2" onclick="openProfile(${m.id});return false" title="Voir le profil">${esc(m.nom||"-")}</a></td>
+      <td data-l="Arrivée" class="mono dm">${flong(m.arrivee)}</td>
+      <td data-l="Rapport">${rapChip(m.rapport)}</td>
+      <td data-l="Médaille">${m.medaille?`<span class="chip gd">★ Arc Trooper</span>`:`<span class="dm">-</span>`}</td>
+      <td data-l="Blâmes"><span class="num${m.blames?" red":""}">${m.blames||0}</span></td>
+      <td data-l="Statut">${ab?`<span class="dot wr" title="${esc(ab.motif||"")}">Absent · ${fdate(ab.date_fin)}</span>`:`<span class="dot ok">Présent</span>`}</td>
+      <td data-l="Discord" class="dm">${esc(m.discord||"-")}</td>
+      ${ed?`<td class="act"><button class="btn sm" onclick="openMember(${m.id})" title="Modifier"><i data-lucide="pencil"></i></button><button class="btn sm del" onclick="delMember(${m.id})" title="Retirer"><i data-lucide="trash-2"></i></button></td>`:""}
+    </tr>`;
+  }).join(""):`<tr><td colspan="10"><div class="empty">Aucun trooper ne correspond</div></td></tr>`;
+  $("effCount").textContent=l.length+" membre"+(l.length>1?"s":"");
 }
 function openMember(id,unitId){
   if(!isAlpha())return;
