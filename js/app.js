@@ -663,6 +663,34 @@ function renderJournal(){
     :`<div class="empty">Aucune modification pour l'instant</div>`;
 }
 
+/* ---------- particules (fond espace) ---------- */
+(function particles(){
+  const cv=document.getElementById("fx");if(!cv||!cv.getContext)return;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const ctx=cv.getContext("2d");let W=0,H=0,P=[];
+  function size(){
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.round(Math.min(110,W*H/16000));
+    P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.3,
+      vx:(Math.random()-.5)*.12,vy:-(Math.random()*.25+.04),a:Math.random()*.6+.2,red:Math.random()<.45,t:Math.random()*6.28}));
+  }
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of P){
+      p.x+=p.vx;p.y+=p.vy;p.t+=.02;
+      if(p.y<-5){p.y=H+5;p.x=Math.random()*W;} if(p.x<-5)p.x=W+5; if(p.x>W+5)p.x=-5;
+      const al=p.a*(.65+.35*Math.sin(p.t));
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);
+      ctx.fillStyle=p.red?`rgba(255,70,90,${al})`:`rgba(255,235,238,${al*.8})`;
+      ctx.shadowColor=p.red?"rgba(255,42,61,.9)":"rgba(255,255,255,.6)";ctx.shadowBlur=p.r*6;
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  addEventListener("resize",size);size();requestAnimationFrame(frame);
+})();
+
 /* ---------- demarrage ---------- */
 (async function start(){
   icons();
