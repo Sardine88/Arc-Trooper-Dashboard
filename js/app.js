@@ -268,7 +268,7 @@ function renderEffectif(){
     const u=unitOf(m.unit_id), ab=absNow(m.id);
     return `<tr${m.id===myId()?' class="me-row"':""}>
       <td data-l="Régiment">${gPill(u)}</td>
-      <td data-l="Matricule"><span class="mat">${mSq(m,u)}<b class="mono">${esc(m.matricule)}</b></span></td>
+      <td data-l="Matricule"><span class="mat"><b class="mono">${esc(m.matricule)}</b></span></td>
       <td data-l="Nom"><a href="#" class="nm2" onclick="openProfile(${m.id});return false" title="Voir le profil">${esc(m.nom||"-")}</a></td>
       <td data-l="Arrivée" class="mono dm">${flong(m.arrivee)}</td>
       <td data-l="Rapport">${rapChip(m.rapport)}</td>
