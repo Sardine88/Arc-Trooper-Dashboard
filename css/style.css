@@ -296,7 +296,9 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 
 /* contenu plus resserre, avec des marges a gauche et a droite */
 main{max-width:1120px;padding:1.8rem clamp(1.2rem,6vw,4rem) 4rem}
-.top-in{max-width:1240px}
+.top-in{max-width:1440px;gap:.9rem}
+.nav{gap:.15rem}
+.nav button{padding:.4rem .6rem;font-size:.93rem}
 
 /* cases plus petites */
 .hero{padding:1.4rem clamp(1rem,3vw,2rem);margin-bottom:1.2rem;border-radius:16px}
