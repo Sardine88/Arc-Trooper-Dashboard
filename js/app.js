@@ -13,7 +13,7 @@
 const SUPA_URL="https://fqmetvmsecearasbemjs.supabase.co";
 const SUPA_KEY="sb_publishable_zIZW7JWDz6wlfTxM82o8yQ_P4fsXHuC";   // cle publique
 const STEAM_FN=SUPA_URL+"/functions/v1/steam-login";
-const SITE_URL="https://sardine88.github.io/Arc-Trooper-Dashboard/";
+const SITE_URL="https://arc-trooper-dashboard.github.io/";
 const TOKEN_KEY="arc_trooper_session";
 const SETUP_KEY="arc_trooper_setup";
 const REPORT_TYPES=["Mission","Entraînement","Formation","Incident","Autre"];
@@ -272,6 +272,7 @@ function renderEffectif(){
       <td data-l="Nom"><a href="#" class="nm2" onclick="openProfile(${m.id});return false" title="Voir le profil">${esc(m.nom||"-")}</a></td>
       <td data-l="Arrivée" class="mono dm">${flong(m.arrivee)}</td>
       <td data-l="Rapport">${rapChip(m.rapport)}</td>
+      <td data-l="Dispensé"><label class="disp" title="${ed?"Cocher / décocher la dispense de rapport":"Dispense de rapport"}"><input type="checkbox"${m.rapport==="Dispensé"?" checked":""}${ed?` onchange="toggleDispense(${m.id},this)"`:" disabled"}><span></span></label></td>
       <td data-l="Médaille">${m.medaille?`<span class="chip gd">★ Arc Trooper</span>`:`<span class="dm">-</span>`}</td>
       <td data-l="Blâmes"><span class="num${m.blames?" red":""}">${m.blames||0}</span></td>
       <td data-l="Statut">${ab?`<span class="dot wr" title="${esc(ab.motif||"")}">Absent · ${fdate(ab.date_fin)}</span>`:`<span class="dot ok">Présent</span>`}</td>
@@ -280,6 +281,15 @@ function renderEffectif(){
     </tr>`;
   }).join(""):`<tr><td colspan="10"><div class="empty">Aucun trooper ne correspond</div></td></tr>`;
   $("effCount").textContent=l.length+" membre"+(l.length>1?"s":"");
+}
+/* case « Dispensé » : coche = rapport dispensé, decoche = non effectue */
+async function toggleDispense(id,cb){
+  const m=memberOf(id);if(!m||!isAlpha()){cb.checked=!cb.checked;return;}
+  const v=cb.checked?"Dispensé":"Non effectué";
+  cb.disabled=true;
+  try{await write("tr_members","update",id,{rapport:v},mName(m)+" : rapport "+v.toLowerCase());m.rapport=v;toast(mName(m)+" : "+v,"ok");loadAll();}
+  catch(e){cb.checked=!cb.checked;toast(e.message,"err");}
+  finally{cb.disabled=false;}
 }
 function openMember(id,unitId){
   if(!isAlpha())return;
