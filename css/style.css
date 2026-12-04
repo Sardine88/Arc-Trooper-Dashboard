@@ -374,3 +374,13 @@ main{max-width:1120px;padding:1.8rem clamp(1.2rem,6vw,4rem) 4rem}
 main{max-width:1300px}
 .eff td{white-space:nowrap}
 .eff th,.eff td{padding-left:.75rem;padding-right:.75rem}
+/* case « Dispensé » */
+.disp{display:inline-grid;place-items:center;cursor:pointer;position:relative}
+.disp input{position:absolute;opacity:0;width:0;height:0}
+.disp span{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--ln2);background:rgba(0,0,0,.35);display:grid;place-items:center;transition:.15s}
+.disp span::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.disp input:checked + span{background:#6f6470;border-color:#a99aa6}
+.disp input:checked + span::after{opacity:1}
+.disp:hover span{border-color:var(--ac)}
+.disp input:disabled + span{cursor:default;opacity:.7}
+.disp input:focus-visible + span{box-shadow:0 0 0 3px rgba(255,42,61,.3)}
