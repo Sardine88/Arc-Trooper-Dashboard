@@ -1,4 +1,4 @@
-/* ARC TROOPER DASHBOARD : style
+﻿/* ARC TROOPER DASHBOARD : style
    Sombre, verre teinte, accent rouge. */
 :root{
   --bg:#08060a; --bg2:#100b0e; --pn:rgba(28,14,18,.62); --pn2:rgba(40,18,24,.7);
@@ -207,17 +207,59 @@ footer{position:relative;z-index:1;text-align:center;color:var(--dm2);font-famil
 .item .act{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
 .btn.ok{border-color:rgba(61,220,132,.5);color:var(--ok)} .btn.ok:hover{background:rgba(61,220,132,.12)}
 
-/* ---------- ecusson de regiment devant le nom ---------- */
-.reg{--c:var(--ac);position:relative;width:46px;height:52px;flex:none;display:grid;place-items:center;text-align:center;
-  clip-path:polygon(50% 0,100% 16%,100% 62%,50% 100%,0 62%,0 16%);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff 15%),color-mix(in srgb,var(--c) 55%,#000) 70%);
-  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 45%,transparent))}
-.reg::before{content:"";position:absolute;inset:2px;clip-path:inherit;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 40%,#120a0c),#0d0709 75%)}
-.reg::after{content:"";position:absolute;inset:0;clip-path:inherit;pointer-events:none;
-  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 60%);background-size:250% 100%;animation:regShine 6s ease-in-out infinite}
-@keyframes regShine{0%,70%{background-position:120% 0}100%{background-position:-120% 0}}
-.reg b{position:relative;font-family:var(--fd);font-weight:700;font-size:1.02rem;line-height:.9;color:#fff;margin-top:-4px;
-  text-shadow:0 0 8px color-mix(in srgb,var(--c) 80%,transparent)}
-.reg small{position:relative;display:block;font-family:var(--fm);font-size:.52rem;letter-spacing:.14em;color:color-mix(in srgb,var(--c) 55%,#fff);margin-top:1px}
-@media (prefers-reduced-motion:reduce){.reg::after{animation:none}}
+/* ---------- carre de regiment devant le nom ---------- */
+.reg{--c:var(--ac);width:46px;height:46px;flex:none;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:1.5px solid var(--c);text-align:center;line-height:1;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--c) 34%,#140a0d),#0c0709 85%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 0 12px color-mix(in srgb,var(--c) 28%,transparent)}
+.reg b{font-family:var(--fd);font-weight:700;font-size:1.05rem;color:#fff;letter-spacing:.02em}
+.reg small{font-family:var(--fm);font-size:.5rem;letter-spacing:.16em;margin-top:3px;color:color-mix(in srgb,var(--c) 60%,#fff)}
+.reg.lg{width:76px;height:76px;border-radius:14px;border-width:2px}
+.reg.lg b{font-size:1.7rem} .reg.lg small{font-size:.7rem}
+.ident{min-width:200px}
+.ident .nm{cursor:pointer} .ident .nm:hover b{color:var(--ac2);text-decoration:underline}
+
+/* ---------- ecran de connexion ---------- */
+.gate{min-height:100vh;display:grid;place-items:center;padding:2rem 1rem}
+.gate-box{width:min(440px,100%);text-align:center;border:1px solid var(--ln2);border-radius:20px;padding:2rem 1.6rem;
+  background:linear-gradient(160deg,rgba(40,14,20,.85),rgba(12,8,10,.92));box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.gate-box img{width:170px;max-width:60%;filter:drop-shadow(0 8px 26px rgba(255,42,61,.35));border-radius:14px}
+.gate-box h1{font-family:var(--fd);letter-spacing:.12em;margin:.8rem 0 .2rem;font-size:1.9rem}
+.gate-box h1 span{color:var(--ac)}
+.gate-box p{color:var(--dm);margin:.3rem 0 1.2rem;font-size:.92rem}
+.gate-box .btn.steam{font-size:1rem;padding:.7rem 1.3rem}
+.gate-msg{margin-top:1rem;border:1px solid rgba(255,176,32,.4);background:rgba(255,176,32,.08);border-radius:10px;padding:.7rem .9rem;font-size:.88rem;text-align:left}
+.gate-msg code{font-family:var(--fm);background:rgba(0,0,0,.4);padding:.1rem .35rem;border-radius:5px;user-select:all}
+.gate details{margin-top:1.3rem;text-align:left;font-size:.85rem;color:var(--dm)}
+.gate details summary{cursor:pointer}
+.gate details .field{margin-top:.6rem}
+body.locked > header, body.locked > main, body.locked > footer{display:none}
+body:not(.locked) .gate{display:none}
+.unit-tags{display:inline-flex;gap:.3rem;flex-wrap:wrap;vertical-align:middle}
+.unit-tags .pill{font-size:.7rem;padding:.1rem .45rem}
+
+/* ---------- cases a cocher (entrainements) ---------- */
+.chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.35rem;max-height:240px;overflow:auto;
+  border:1px solid var(--ln);border-radius:10px;padding:.5rem;background:rgba(0,0,0,.25)}
+.chk-grid label{display:flex;align-items:center;gap:.45rem;font-size:.85rem;padding:.25rem .4rem;border-radius:7px;cursor:pointer}
+.chk-grid label:hover{background:rgba(255,42,61,.08)}
+.chk-grid .grp{grid-column:1/-1;font-family:var(--fd);font-weight:700;letter-spacing:.08em;font-size:.8rem;color:var(--dm);margin-top:.2rem}
+.chk-units{display:flex;flex-wrap:wrap;gap:.4rem}
+.chk-units label{cursor:pointer}
+.chk-units input{display:none}
+.chk-units .pill{opacity:.45;transition:.15s}
+.chk-units input:checked + .pill{opacity:1;box-shadow:0 0 0 2px var(--c)}
+
+/* ---------- profil ---------- */
+.prof-h{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+.prof-h h3{margin:0;font-family:var(--fd);font-size:1.5rem;letter-spacing:.06em}
+.prof-h .dm{font-size:.85rem}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.55rem;margin-bottom:1rem}
+.kv div{border:1px solid var(--ln);border-radius:10px;padding:.5rem .7rem;background:rgba(0,0,0,.22)}
+.kv small{display:block;color:var(--dm);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.15rem}
+.kv b{font-weight:600;word-break:break-all}
+.acct-in{display:flex;gap:.35rem;align-items:center}
+.acct-in input{font-family:var(--fm);width:190px}
+.badge-k{display:inline-block;padding:.1rem .45rem;border-radius:6px;font-size:.72rem;font-weight:600;letter-spacing:.05em;border:1px solid var(--ln2)}
+.badge-k.alpha{color:#ffd36b;border-color:rgba(255,211,107,.5)} .badge-k.admin{color:#ff6170;border-color:rgba(255,97,112,.6)} .badge-k.trooper{color:#7fc4ff;border-color:rgba(127,196,255,.5)}
+
