@@ -323,3 +323,50 @@ main{max-width:1120px;padding:1.8rem clamp(1.2rem,6vw,4rem) 4rem}
   background:url(../img/casque.png) center/contain no-repeat;filter:grayscale(.3)}
 @media (prefers-reduced-motion:reduce){#fx{display:none}}
 
+
+/* =============================================================
+   v5 : effectif en tableau (pastilles regiment, carre matricule)
+   ============================================================= */
+.eff-top{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
+.eff-title{font-family:var(--fd);font-weight:700;font-size:1.9rem;letter-spacing:.04em;margin:0;flex:1;min-width:160px}
+.eff-tools{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.eff-tools .search{max-width:300px;min-width:200px;border-radius:999px;padding:.1rem .9rem}
+.eff-tools select{width:auto;border-radius:9px;padding:.4rem .6rem;font-weight:600;font-size:.86rem}
+.eff-tools .count{color:var(--dm);font-size:.85rem;white-space:nowrap}
+
+.caps{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1rem}
+.cap{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--ln);background:rgba(15,6,9,.7);border-radius:9px;padding:.3rem .55rem;font-size:.8rem}
+.cap b{font-size:.82rem;letter-spacing:.06em}
+.cap small{color:var(--dm);font-size:.74rem}
+.cap small.ok{color:var(--ok)}
+
+.gpill{--c:var(--ac);display:inline-block;font-family:var(--fm);font-weight:600;font-size:.7rem;letter-spacing:.08em;padding:.18rem .5rem;border-radius:6px;
+  color:color-mix(in srgb,var(--c) 70%,#fff);border:1px solid color-mix(in srgb,var(--c) 75%,transparent);
+  background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--c) 18%,transparent)}
+.msq{--c:var(--ac);width:28px;height:28px;flex:none;display:inline-grid;place-items:center;border-radius:7px;font-family:var(--fm);font-size:.72rem;font-weight:600;
+  color:color-mix(in srgb,var(--c) 70%,#fff);border:1px solid color-mix(in srgb,var(--c) 75%,transparent);
+  background:color-mix(in srgb,var(--c) 18%,#0c0608);box-shadow:inset 0 0 8px color-mix(in srgb,var(--c) 25%,transparent)}
+.mat{display:inline-flex;align-items:center;gap:.55rem}
+.mat b{font-weight:600;font-size:.9rem;letter-spacing:.04em}
+
+.eff-wrap{border:1px solid var(--ln);border-radius:14px;background:rgba(12,5,8,.72);backdrop-filter:blur(8px);overflow-x:auto}
+.eff{width:100%;border-collapse:collapse;min-width:900px}
+.eff th{text-align:left;font-weight:500;font-size:.8rem;color:var(--dm);padding:.85rem .9rem;border-bottom:1px solid var(--ln);white-space:nowrap}
+.eff td{padding:.7rem .9rem;border-bottom:1px solid rgba(255,70,85,.07);vertical-align:middle;font-size:.9rem}
+.eff tbody tr:last-child td{border-bottom:0}
+.eff tbody tr:hover{background:rgba(255,42,61,.05)}
+.eff tr.me-row{background:rgba(255,42,61,.07)}
+.eff td.act{white-space:nowrap;text-align:right}
+.nm2{color:var(--tx);font-weight:700;text-decoration:none}
+.nm2:hover{color:var(--ac2);text-decoration:underline}
+
+.chip{display:inline-block;padding:.12rem .45rem;border-radius:5px;font-size:.76rem;font-weight:600;white-space:nowrap}
+.chip.ok{background:rgba(61,220,132,.15);color:#5ff0a0}
+.chip.bad{background:rgba(255,59,92,.15);color:#ff7089}
+.chip.dm{background:rgba(255,255,255,.07);color:var(--dm)}
+.chip.gd{background:rgba(255,211,107,.14);color:var(--gd)}
+.num{font-family:var(--fm);font-weight:600;color:#7fc4ff}
+.num.red{color:#ff6170}
+.dot{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.86rem;white-space:nowrap}
+.dot::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.dot.ok{color:var(--ok)} .dot.wr{color:var(--wr)}
