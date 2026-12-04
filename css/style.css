@@ -384,3 +384,8 @@ main{max-width:1300px}
 .disp:hover span{border-color:var(--ac)}
 .disp input:disabled + span{cursor:default;opacity:.7}
 .disp input:focus-visible + span{box-shadow:0 0 0 3px rgba(255,42,61,.3)}
+/* coche admin : valider un rapport */
+.vchk{display:inline-flex;gap:6px;align-items:center;margin-right:6px;padding:3px 8px;border-radius:8px;border:1px solid var(--ln2);background:rgba(0,0,0,.25)}
+.vchk em{font-style:normal;font-size:12px;font-weight:600;color:var(--mu,#bbb)}
+.vchk input:checked + span{background:#1f9d55;border-color:#3ddc84}
+.vchk input:checked ~ em{color:#3ddc84}
