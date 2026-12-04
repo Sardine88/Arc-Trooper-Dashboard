@@ -370,3 +370,7 @@ main{max-width:1120px;padding:1.8rem clamp(1.2rem,6vw,4rem) 4rem}
 .dot{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.86rem;white-space:nowrap}
 .dot::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .dot.ok{color:var(--ok)} .dot.wr{color:var(--wr)}
+/* effectif : plus de place, pas de retour a la ligne */
+main{max-width:1300px}
+.eff td{white-space:nowrap}
+.eff th,.eff td{padding-left:.75rem;padding-right:.75rem}
