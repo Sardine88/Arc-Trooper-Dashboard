@@ -614,7 +614,7 @@ function renderComptes(){
       html+=`<tr>
         <td data-l="Trooper"><div class="ident">${regBadge(u)}<div class="nm" onclick="openProfile(${m.id})"><b>${esc(m.nom||"-")}</b><div class="mono dm">${esc(m.matricule)}</div></div></div></td>
         <td data-l="Steam ID"><div class="acct-in"><input type="text" id="st_${m.id}" value="${esc(m.steam_id||"")}" placeholder="7656119…" maxlength="17" inputmode="numeric" autocomplete="off"
-          onkeydown="if(event.key==='Enter')saveSteam(${m.id},this)"><button class="btn sm" onclick="busy(this,()=>saveSteam(${m.id},this))" title="Enregistrer"><i data-lucide="save"></i></button></div></td>
+          onkeydown="if(event.key==='Enter')saveSteam(${m.id},this)"><button class="btn sm" onclick="busy(this,()=>saveSteam(${m.id},this))" title="Enregistrer"><i data-lucide="save"></i></button>${ok?`<button class="btn sm del" onclick="delSteam(${m.id})" title="Supprimer le compte"><i data-lucide="trash-2"></i></button>`:""}</div></td>
         <td data-l="Accès">${ok?kindBadge("trooper")+` <span class="dm">actif</span>`:`<span class="dm">Pas de compte</span>`}</td>
       </tr>`;
     });
@@ -628,6 +628,12 @@ async function saveSteam(id){
   if((m.steam_id||"")===v){toast("Rien n'a changé.","");return;}
   const sd=steamDup(v,id);if(sd){toast("Ce Steam ID est déjà sur la fiche de "+mName(sd)+".","err");return;}
   try{await write("tr_members","update",id,{steam_id:v},mName(m)+" : Steam ID");toast(v?"Compte Trooper activé pour "+mName(m):"Compte Trooper retiré","ok");loadAll();}
+  catch(e){toast(e.message,"err");}
+}
+async function delSteam(id){
+  const m=memberOf(id);if(!m)return;
+  if(!await ask("Supprimer ce compte Trooper ?",`${mName(m)} ne pourra plus se connecter au site. Il reste dans l'effectif.`))return;
+  try{await write("tr_members","update",id,{steam_id:""},mName(m)+" : compte supprimé");toast("Compte Trooper supprimé","ok");loadAll();}
   catch(e){toast(e.message,"err");}
 }
 function openAcct(steam){
