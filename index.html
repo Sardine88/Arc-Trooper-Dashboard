@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body class="locked">
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -82,23 +82,23 @@
 
   <!-- EFFECTIF -->
   <section class="tab" data-tab="effectif" hidden>
-    <div class="head"><h2>Effectif <span>ARC Troopers</span></h2><span class="line"></span>
-      <button class="btn pri ed" onclick="openMember()"><i data-lucide="user-plus"></i>Ajouter un trooper</button>
+    <div class="eff-top">
+      <h2 class="eff-title">Effectif</h2>
+      <div class="eff-tools">
+        <label class="search"><i data-lucide="search"></i><input type="text" id="effQ" placeholder="Rechercher (nom, matricule, Discord…)" oninput="renderEffectif()"></label>
+        <select id="effUnit" onchange="renderEffectif()"><option value="">Tous les régiments</option></select>
+        <select id="effStat" onchange="renderEffectif()"><option value="">Tous les statuts</option><option value="present">Présent</option><option value="absent">Absent</option></select>
+        <span class="count" id="effCount"></span>
+        <button class="btn ok ed" onclick="openMember()"><i data-lucide="plus"></i>Ajouter</button>
+      </div>
     </div>
-    <div class="band" id="effBand"></div>
-    <div class="bar">
-      <label class="search"><i data-lucide="search"></i><input type="text" id="effQ" placeholder="Rechercher (nom, matricule, Discord…)" oninput="renderEffectif()"></label>
-      <select id="effUnit" onchange="renderEffectif()"><option value="">Toutes les unités</option></select>
-      <label class="check"><input type="checkbox" id="effFree" checked onchange="renderEffectif()"> Places libres</label>
-      <span class="count" id="effCount"></span>
-    </div>
-    <p class="hint" style="margin:.2rem 0 .7rem">Clique sur un nom pour ouvrir son profil.</p>
-    <div class="panel"><div class="panel-b flush wrap">
-      <table class="tbl cards">
-        <thead><tr><th>Trooper</th><th>Arrivée</th><th>Absence</th><th>Rapport</th><th>Blâmes</th><th>Médaille</th><th>Discord</th><th class="ed"></th></tr></thead>
+    <div class="caps" id="effCaps"></div>
+    <div class="eff-wrap">
+      <table class="eff">
+        <thead><tr><th>Régiment</th><th>Matricule</th><th>Nom</th><th>Arrivée</th><th>Rapport</th><th>Médaille</th><th>Blâmes</th><th>Statut</th><th>Discord</th><th class="ed">Actions</th></tr></thead>
         <tbody id="effBody"></tbody>
       </table>
-    </div></div>
+    </div>
   </section>
 
   <!-- ENTRAINEMENTS -->
@@ -320,6 +320,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>
